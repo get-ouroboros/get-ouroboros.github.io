@@ -5,6 +5,7 @@ export default defineConfig({
 	title: "Ouroboros",
 	description: "Coding-agent harness with a local web UI and a builder/simplifier loop",
 	cleanUrls: true,
+	srcExclude: ["README.md", "AGENTS.md"],
 	lastUpdated: true,
 	appearance: true,
 	head: [["link", { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }]],
@@ -60,7 +61,7 @@ export default defineConfig({
 		search: { provider: "local" },
 		socialLinks: [{ icon: "github", link: "https://github.com/get-ouroboros/ouroboros" }],
 		editLink: {
-			pattern: "https://github.com/get-ouroboros/ouroboros/edit/main/docs/:path",
+			pattern: "https://github.com/get-ouroboros/get-ouroboros.github.io/edit/main/:path",
 			text: "Edit this page on GitHub",
 		},
 		footer: { message: "Released under the Apache License 2.0.", copyright: "Ouroboros" },
