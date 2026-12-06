@@ -58,7 +58,7 @@ const features = [
 	{
 		kicker: "Remote",
 		title: "Check on a long run from your phone.",
-		body: "Start with --remote to serve over Tailscale and scan the QR code. Same UI, same session, from the couch.",
+		body: "Run ouroboros rc to serve over Tailscale and scan the QR code. Same UI, same session, from the couch.",
 		link: "/guide/remote-access",
 		cta: "Remote access",
 	},
