@@ -1,6 +1,6 @@
 # Using the packages in a fork
 
-The packages are in GitHub Packages, which needs a token even to read them. Point the `@get-ouroboros` scope at it with an `.npmrc` in your project (keep the token itself out of the file):
+The packages are public in GitHub Packages, but its npm registry still needs a GitHub token to install anything, even a public package. Point the `@get-ouroboros` scope at it with an `.npmrc` in your project (keep the token itself out of the file):
 
 ```ini
 @get-ouroboros:registry=https://npm.pkg.github.com
@@ -14,7 +14,7 @@ or the Bun equivalent in `bunfig.toml`:
 "@get-ouroboros" = { url = "https://npm.pkg.github.com", token = "$GITHUB_TOKEN" }
 ```
 
-The token needs the `read:packages` scope. Locally, `GITHUB_TOKEN=$(gh auth token) bun install` works once `gh` has that scope (`gh auth refresh -s read:packages`). In GitHub Actions, the workflow's `GITHUB_TOKEN` can read the packages only if the fork's repository is given access in each package's "Manage Actions access" setting; otherwise use a personal access token with `read:packages` stored as a secret.
+Any GitHub account's token works as long as it has the `read:packages` scope. Locally, `GITHUB_TOKEN=$(gh auth token) bun install` works once `gh` has that scope (`gh auth refresh -s read:packages`). In GitHub Actions, the workflow's own `GITHUB_TOKEN` can read them; give the job `packages: read` permission.
 
 Then `bun add @get-ouroboros/ouroboros-server @get-ouroboros/ouroboros-web` (plus `@get-ouroboros/ouroboros-acp` for `agy:` models) and start a server:
 
