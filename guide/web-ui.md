@@ -6,7 +6,7 @@ The header has a view selector: **Builder**, **Simplifier** or **Split** (rememb
 
 ## Context meter
 
-Each chat box shows how much of the agent's context window the conversation uses (hover or focus it for a breakdown: for Claude, what fills the window by category, such as system prompt, tools and messages, as of the end of the last turn, else the last response's cached, uncached and output tokens); it turns clay at 70% and red at 90%. Claude reports it from the main agent's last response (subagents excluded) against the window the SDK reports for the model (1M for `[1m]` models); ACP agents show it only if they send `usage_update`. It resets on `/clear` and drops after a compaction.
+Each chat box shows how much of the agent's context window the conversation uses (hover or focus it for a breakdown: for Claude, what fills the window by category, such as system prompt, tools and messages, as of the end of the last turn, else the last response's cached, uncached and output tokens); it turns clay at 70% and red at 90%. Claude reports it from the main agent's last response (subagents excluded) against the window the SDK reports for the model (1M for `[1m]` models); ACP agents show it only if they send `usage_update`. It resets on `/clear` or `/clear-all` and drops after a compaction.
 
 The transcript is kept in memory (bounded), so reloading the page or opening a second tab shows it again. The transcript is not written to disk (only the session ids used by `--resume` are).
 
