@@ -6,3 +6,18 @@
 - The Mac must stay awake; the wake lock only holds it awake while agents are working.
 - The proxy stops when ouroboros quits. If ouroboros is killed with SIGKILL, the `tailscale serve` child may outlive it: check `tailscale serve status` and remove it with `tailscale serve --https=<port> off`. Ouroboros never runs `tailscale funnel` or `tailscale serve reset`.
 
+
+## Notifications on the phone
+
+Ouroboros can notify your phone through [ntfy](https://ntfy.sh), a free notification app for iPhone and Android, when a task finishes or an agent needs your permission or an answer. Notifications arrive while the phone is locked, and nothing needs to be added to the Home Screen.
+
+1. Install the ntfy app on the phone.
+2. In the page's Settings, under Phone notifications, click **Random topic** (or enter the URL of a topic on your own ntfy server, and its access token if it needs one).
+3. Subscribe to the same topic in the ntfy app: tap +, and enter the topic name (the part after `ntfy.sh/`); for your own server, turn on "Use another server" and enter its address.
+4. Click **Send test** to check that a notification arrives.
+
+The topic is saved in `~/.ouroboros/settings.json` and used by every launch. A notification is sent for every session, not just the one on show, and only while no Ouroboros page is in the foreground: while you are using the page on the Mac or the phone, nothing is sent. When remote control is on, tapping the notification opens that session's Phone URL.
+
+- On the public ntfy.sh server, anyone who knows the topic name can read its notifications, so use a long random topic (as **Random topic** makes), or your own ntfy server with access control. Notifications carry the task's first line and, with remote control, the Phone URL with its token, which only works from inside your tailnet.
+- Notifications go from the Mac to the ntfy server over the internet (or your tailnet, for a server there), and from there to the phone through Apple's or Google's push service.
+- To stop them, clear the topic URL in Settings.
