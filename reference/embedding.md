@@ -14,7 +14,13 @@ or the Bun equivalent in `bunfig.toml`:
 "@get-ouroboros" = { url = "https://npm.pkg.github.com", token = "$GITHUB_TOKEN" }
 ```
 
-Any GitHub account's token works as long as it has the `read:packages` scope. Locally, `GITHUB_TOKEN=$(gh auth token) bun install` works once `gh` has that scope (`gh auth refresh -s read:packages`). In GitHub Actions, the workflow's own `GITHUB_TOKEN` can read them; give the job `packages: read` permission.
+Any GitHub account's token works as long as it has the `read:packages` scope. Locally, `GITHUB_TOKEN=$(gh auth token) bun install` works once `gh` has that scope (`gh auth refresh -s read:packages`). In GitHub Actions, the workflow's own token can read them: give the job `packages: read` permission and pass the token to the install step, which Actions does not do by itself:
+
+```yaml
+- run: bun install
+  env:
+    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+```
 
 Then `bun add @get-ouroboros/ouroboros-server @get-ouroboros/ouroboros-web` (plus `@get-ouroboros/ouroboros-acp` for `agy:` models) and start a server:
 
