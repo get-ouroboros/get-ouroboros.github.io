@@ -95,6 +95,19 @@ updater.start(); // automatic checks (a first one shortly after start, then ever
 
 `repo` is the GitHub repository (`owner/name`) whose latest release is checked. `asset` is the release asset prefix and the executable's name: the release must carry `<asset>-v<version>-<platform>-<arch>.tar.gz` (for example `app-v1.2.0-darwin-arm64.tar.gz`) with a SHA-256 digest (GitHub adds one to uploaded assets), and the archive must contain an `<asset>` executable that prints its version for `--version`. The download is verified against the digest, run with `--version` and then renamed over the running executable (`target`, default `process.execPath`); `restart(version)` then relaunches the app. `mode: "source"` (a checkout) only reports new upstream commits in `root` (default: the directory of the running script), with `sourceHint` as the advice. `product` sets the `User-Agent` name (default `asset`). With `updater` the server handles `{ type: "checkUpdate" }` and `{ type: "installUpdate" }`, sends `{ type: "update", status }` to each page on connect and broadcasts every status change. Setting `<ASSET>_NO_UPDATE_CHECK` (for `asset: "app"`, `APP_NO_UPDATE_CHECK`) to anything but `0` disables `updater.start()`; call `updater.stop()` on shutdown or when the user turns automatic checks off.
 
+The same updater can back an `update` command in the app's own CLI, like `ouroboros update`. Build it with a `restart` that does nothing (the command exits instead of relaunching) and run it without starting the server:
+
+```ts
+import { runUpdateCommand, Updater } from "@get-ouroboros/ouroboros-server";
+
+if (process.argv[2] === "update") {
+  const updater = new Updater({ repo: "owner/app", asset: "app", mode: isCompiled ? "binary" : "source", current: VERSION, restart: async () => {} });
+  process.exit(await runUpdateCommand(updater, { name: "app", check: process.argv.includes("--check") }));
+}
+```
+
+`runUpdateCommand` checks now (ignoring `<ASSET>_NO_UPDATE_CHECK`) and, for a binary with an installable update, downloads and installs it, showing the download progress as one rewritten line on a terminal, then prints that the running app needs a restart. `check: true` only reports what is available. A source checkout only reports new upstream commits with `sourceHint`. It resolves to the exit code: 0 when up to date, updated or reported, 1 when the check or install failed or the update can't be installed automatically (the reason is printed). `name` is used in its messages. Output goes to `console.log` and `console.error` unless you pass `out: { info?, error?, progress? }`. `progress(line)` replaces the progress line and must end it itself before the next message; on a terminal (`isTTY`, default `process.stdout.isTTY`) without one, the line is drawn on stdout, unless `info` is custom, in which case `info` gets a single "Downloading…" line as it does off a terminal.
+
 See `src/index.ts` for the full setup (saved sessions, settings, feedback, the wake lock and titles). Without `webDir` the server still runs its WebSocket API, but `/` answers that the web UI is not built.
 
 To build a custom UI, depend on `@get-ouroboros/ouroboros-web` and `vite`, and import the modules you want from `@get-ouroboros/ouroboros-web/src/*` (for example `@get-ouroboros/ouroboros-web/src/main.ts`). Copy `@get-ouroboros/ouroboros-web/index.html` as a starting point: the modules look up the elements with the ids `top`, `modes`, `flash`, `conn`, `cwd`, `sessions` and `panes`. Each UI module wires itself to the page when first imported, so import it once per page. Build with Vite and pass the output directory as `webDir`. The types the page and server exchange are in `@get-ouroboros/ouroboros-protocol`.

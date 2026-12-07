@@ -11,4 +11,10 @@ The page's Settings dialog has an Updates section with the running version, the 
 
 The page can only install when the release has a build for your platform and digest, and the directory of the executable is writable; otherwise it shows where to download the new version. A failed install leaves the current executable untouched and shows the reason.
 
+## From the terminal
+
+`ouroboros update` does the same without starting the server: it checks for the latest release and, when there is a newer one, downloads, verifies and installs it with the same steps 1–2 above, printing the download progress, then replaces the executable and exits. It does not restart anything: an ouroboros that is already running keeps the old version until you restart it (or install from its page instead). When the update can't be installed (no build for your platform, no digest, or a read-only directory), it prints where to download the new version and exits with status 1. `ouroboros update --check` only reports whether an update is available. Both work even when automatic checks are turned off. To start a task that begins with the word "update", put `--` first: `ouroboros -- update the changelog`.
+
+## Source checkouts
+
 A source checkout cannot update itself from the page. It reports that its upstream branch has new commits; update it with `git pull && bun install && bun run build`, then restart ouroboros.
