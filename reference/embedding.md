@@ -53,6 +53,22 @@ console.log(server.url);
 
 To serve the page through a TLS-terminating reverse proxy on the same machine (such as `tailscale serve`), pass `remote: { hostname }`: the server then also accepts `Host: <hostname>:<port>` with an `https://` origin, and `server.remoteUrl` is the page's URL through the proxy. To let the composer's `/rc` (`/remote-control`) start the proxy, pass `onEnableRemote: async () => url`, which resolves to the page's URL through it (call `server.enableRemote(hostname)` and `server.setRemoteLive(true)` once it serves); to let `/rc off` stop it, pass `onDisableRemote: async () => {}`, which stops the proxy and calls `server.setRemoteLive(false)`. The page shows the error when either rejects, and "Remote control is not available." without them.
 
+To serve the page on your tailnet with Tailscale instead, as ouroboros does, pass a `RemoteControl` to `startServer`. The composer's `/rc` then runs a foreground `tailscale serve` for the server's port, and `/rc off` stops it. It never changes the saved serve config:
+
+```ts
+import { RemoteControl } from "@get-ouroboros/ouroboros-server";
+
+const remote = new RemoteControl();
+const server = startServer({ sessions, port: 4390, webDir, remoteControl: remote });
+// Optional: hear about it in your own UI. An unexpected `live: false` means `tailscale serve` exited on its own.
+remote.subscribe((e) => e.type === "live" && console.log(e.live ? `Remote: ${server.remoteUrl}` : e.unexpected ? "tailscale serve exited" : "Remote off"));
+// The proxy is a child process: stop it on every way out. An unhandled SIGINT or SIGTERM exits without "exit".
+process.on("exit", () => remote.kill());
+for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => void remote.stop().finally(() => process.exit(0)));
+```
+
+Turning it on finds the `tailscale` CLI (on `PATH`, else inside the macOS app) and checks that the machine is signed in, MagicDNS is on and the tailnet issues HTTPS certificates. It rejects with a `TailscaleError` that says what to fix, which the page shows. Concurrent requests share one attempt, and turning it off waits for an attempt in flight. To turn it on from your own code, call `remote.enable(server.port)`. To fail fast at startup, as `ouroboros rc` does, call `findTailnet()` first and pass its result: `remote.enable(server.port, tailnet)`. `server.stop()` leaves the proxy running. To shut down or restart, `await remote.stop()`: it stops the proxy, including one still starting, and waits (up to `stopTimeoutMs`, default 5 s) for it to exit, and later `enable()` calls reject. `kill()` stops it without waiting, for an `exit` handler. With `remoteControl`, the server ignores `onEnableRemote` and `onDisableRemote`.
+
 To offer the composer's `/restart`, pass `onRestart: async () => { /* get ready, e.g. rebuild the web UI */ return () => restartMyProcess(); }` to `startServer`. The server sends the page `{ type: "restartable", boot }` on connect, so the page offers `/restart` (and reloads on the next connect when `boot` changed, even without `version`). A restart request calls `onRestart`, replies `{ type: "restarted" }`, and about 100 ms later calls the function it resolved to, which should restart the process on the same host, port and `token` so open pages reconnect. If `onRestart` rejects, the page shows the error instead. The server runs one restart at a time (another request is refused until `onRestart` rejects or the process goes), and `server.stop()` cancels a pending one. Without it the page does not offer `/restart`.
 
 `createBackend` builds Claude backends itself; other kinds come from the registry passed as its third argument (`ACP_BACKENDS` registers `agy`). A Claude-only app can leave out `@get-ouroboros/ouroboros-acp` and pass `kinds: ["claude"]` to `Session`. The agy backend runs `agy acp`, so the `agy` CLI (1.5.5 or newer) must be installed where the app runs; nothing needs embedding in a single-file executable.
