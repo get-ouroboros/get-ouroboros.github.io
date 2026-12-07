@@ -67,6 +67,16 @@ A read-only Claude backend (`readOnly`, or a side chat) gets Read, Grep, Glob an
 
 An app can send a message to an agent on the user's behalf without showing it in the transcript: pass `{ hidden: true }` as `Session.chat`'s fourth argument or `Session.after`'s fifth, or `hidden: true` on the `chat` and `after` client messages. Use it for instructions meant only for the model. The `user` event is still emitted and saved with the history, so rewind and edit points stay consistent. It carries `hidden: true`, though, so the web UI renders no bubble for it and doesn't use it as the session's title. A hidden `/after` that waits for a running turn is queued like any other.
 
+An app that ships as a compiled executable on GitHub releases can update itself with the same code ouroboros uses. Create an `Updater` and pass it to `startServer`:
+
+```ts
+const updater = new Updater({ repo: "owner/app", asset: "app", mode: isCompiled ? "binary" : "source", current: VERSION, restart });
+const server = startServer({ sessions, port: 4390, webDir, updater });
+updater.start(); // automatic checks (a first one shortly after start, then every 6 hours); skip it to check only on request
+```
+
+`repo` is the GitHub repository (`owner/name`) whose latest release is checked. `asset` is the release asset prefix and the executable's name: the release must carry `<asset>-v<version>-<platform>-<arch>.tar.gz` (for example `app-v1.2.0-darwin-arm64.tar.gz`) with a SHA-256 digest (GitHub adds one to uploaded assets), and the archive must contain an `<asset>` executable that prints its version for `--version`. The download is verified against the digest, run with `--version` and then renamed over the running executable (`target`, default `process.execPath`); `restart(version)` then relaunches the app. `mode: "source"` (a checkout) only reports new upstream commits in `root` (default: the directory of the running script), with `sourceHint` as the advice. `product` sets the `User-Agent` name (default `asset`). With `updater` the server handles `{ type: "checkUpdate" }` and `{ type: "installUpdate" }`, sends `{ type: "update", status }` to each page on connect and broadcasts every status change. Setting `<ASSET>_NO_UPDATE_CHECK` (for `asset: "app"`, `APP_NO_UPDATE_CHECK`) to anything but `0` disables `updater.start()`; call `updater.stop()` on shutdown or when the user turns automatic checks off.
+
 See `src/index.ts` for the full setup (saved sessions, settings, feedback, the wake lock and titles). Without `webDir` the server still runs its WebSocket API, but `/` answers that the web UI is not built.
 
 To build a custom UI, depend on `@get-ouroboros/ouroboros-web` and `vite`, and import the modules you want from `@get-ouroboros/ouroboros-web/src/*` (for example `@get-ouroboros/ouroboros-web/src/main.ts`). Copy `@get-ouroboros/ouroboros-web/index.html` as a starting point: the modules look up the elements with the ids `top`, `modes`, `flash`, `conn`, `cwd`, `sessions` and `panes`. Each UI module wires itself to the page when first imported, so import it once per page. Build with Vite and pass the output directory as `webDir`. The types the page and server exchange are in `@get-ouroboros/ouroboros-protocol`.
