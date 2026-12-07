@@ -22,7 +22,7 @@ Options:
 | `--cwd <dir>` | Launch directory, default the current directory: the first session runs here, and folders inside it can be opened as workspaces |
 | `--port <n>` | Port. Without it the server tries 4317 and falls back to a free port if 4317 is taken; with it, the server exits with an error if that port is taken |
 | `-r`, `--resume <id>` | Resume a saved workspace (every session of a launch, printed on exit) or a single saved session. For a session (a workspace's first one): both agents' conversations, models, effort, rounds and working directory, plus the implementer settings, finish mode and Loop on/off. A session opened in a workspace resumes under its original launch directory, so the other workspaces stay available. Flags given alongside override the saved settings (`--cwd` makes the given directory the launch directory; the session keeps its saved directory if it is inside it, otherwise the given directory becomes the session's too); a role whose backend kind or cwd changes starts a new conversation |
-| `--yolo` | Skip permission prompts |
+| `--yolo` | Skip permission prompts in every chat of this launch. The `/yolo` command turns them off or on for a single chat; see the [composer](./composer) |
 | `--open` | Open the browser at startup (or press `b` while running) |
 | `-v`, `--version` | Print the version and exit |
 | `-h`, `--help` | Show help |
