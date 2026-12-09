@@ -20,6 +20,6 @@ It supports macOS on Apple Silicon only and installs `ouroboros` to `~/.local/bi
 
 ## Running from source
 
-Install dependencies with `bun install`, then build the web UI with `bun run build` (`bun run start` builds first). Then run the CLI with `bun src/index.ts`, or run `bun link` once and use `ouroboros`. See [Running](./running) for what happens next and [CLI options](./cli) for the flags.
+Install dependencies with `bun install`, then build the web UI with `bun run build` (`bun run start` builds first). Then run the CLI with `bun src/index.ts`, or run `bun run install-dev` once and use `ouroboros` (it installs an `ouroboros` shim that runs this checkout into `~/.local/bin`, or `$OUROBOROS_INSTALL_DIR`; it replaces nothing but an earlier dev shim unless you pass `--force`, and `--uninstall` removes it). See [Running](./running) for what happens next and [CLI options](./cli) for the flags.
 
 For the UI build setup, see [Development](/reference/development).
