@@ -104,7 +104,7 @@ const features = [
 					</button>
 					<span class="sr" role="status" aria-live="polite">{{ copied ? "Copied to clipboard" : "" }}</span>
 				</div>
-				<p class="platform">macOS · Apple Silicon</p>
+				<p class="platform">macOS (Apple Silicon) · Linux x64 (glibc)</p>
 
 				<div class="actions">
 					<a class="btn primary" :href="withBase('/guide/getting-started')">Get started</a>
