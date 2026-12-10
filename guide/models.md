@@ -2,7 +2,7 @@
 
 - `claude:<id>`, for example `claude:claude-opus-5-5`, uses the Claude Agent SDK.
 - `agy:<id>`, for example `agy:gemini-4-neon-medium`, uses Antigravity over ACP. `agy models` lists the ids; the effort is part of the id.
-- `opencode:<provider>/<model>`, for example `opencode:google-ai-plan/gemini-4-neon-high`, runs the model through OpenCode (`opencode acp`) instead of agy, on the same Antigravity backend. The effort is part of the id, as with agy. It needs `opencode` on PATH (or `$OPENCODE_BIN`) and signed in to the provider.
+- `opencode:<provider>/<model>`, for example `opencode:google-ai-plan/gemini-4-neon-high`, runs the model through OpenCode (`opencode acp`) instead of agy, on the same Antigravity backend. For the Google AI plan's models (`google-ai-plan/`) the effort is part of the id, as with agy; other providers' models run at OpenCode's default effort. It needs `opencode` on PATH (or `$OPENCODE_BIN`) and signed in to the provider. The page's model picker and `/model` list OpenCode's models (from `opencode models`). A read-only agent such as the simplifier is sandboxed to Google's APIs, so of OpenCode's models it can run only Google's (providers `google-ai-plan`, `google` for a Gemini API key, and `google-vertex`); its picker leaves the others out.
 - A bare id goes to Antigravity if it starts with `gemini-`, otherwise to Claude.
 
 ## Fallback for Antigravity
