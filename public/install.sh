@@ -13,16 +13,46 @@ die() { err "$*"; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || die "$1 is required but was not found"; }
 
 main() {
-  [ "$(uname -s)" = "Darwin" ] || unsupported
-  arch="$(uname -m)"
-  if [ "$arch" = "x86_64" ] && [ "$(sysctl -n sysctl.proc_translated 2>/dev/null || echo 0)" = "1" ]; then
+  case "$(uname -s)" in
+    Darwin) os="darwin" ;;
+    Linux) os="linux" ;;
+    *) unsupported ;;
+  esac
+  case "$(uname -m)" in
+    arm64 | aarch64) arch="arm64" ;;
+    x86_64 | amd64) arch="x64" ;;
+    *) unsupported ;;
+  esac
+  if [ "$os" = "darwin" ] && [ "$arch" = "x64" ] && [ "$(sysctl -n sysctl.proc_translated 2>/dev/null || echo 0)" = "1" ]; then
     arch="arm64" # shell is running under Rosetta on an Apple Silicon Mac
   fi
-  [ "$arch" = "arm64" ] || unsupported
+  platform="$os-$arch"
+  case "$platform" in
+    darwin-arm64 | linux-x64) ;;
+    *) unsupported ;;
+  esac
+  # Trust ldd when present: glibc systems may also have musl's loader installed (e.g. the musl package).
+  if [ "$os" = "linux" ] && {
+    if command -v ldd >/dev/null 2>&1; then
+      ldd --version 2>&1 | grep -qi musl
+    else
+      [ -e /lib/ld-musl-x86_64.so.1 ] && [ ! -e /lib64/ld-linux-x86-64.so.2 ]
+    fi
+  }; then
+    err "The Linux binary needs glibc; this system uses musl (for example Alpine)."
+    err "To build from source, see $DOCS/guide/getting-started"
+    exit 1
+  fi
 
   need curl
   need tar
-  need shasum
+  if command -v shasum >/dev/null 2>&1; then
+    sha256() { shasum -a 256 "$1"; }
+  elif command -v sha256sum >/dev/null 2>&1; then
+    sha256() { sha256sum "$1"; }
+  else
+    die "shasum or sha256sum is required but was not found"
+  fi
 
   if [ -n "${OUROBOROS_VERSION:-}" ]; then
     tag="v${OUROBOROS_VERSION#v}"
@@ -43,7 +73,7 @@ main() {
     *[!A-Za-z0-9._-]*) die "invalid version: $tag" ;;
   esac
 
-  asset="ouroboros-$tag-darwin-arm64.tar.gz"
+  asset="ouroboros-$tag-$platform.tar.gz"
   base="https://github.com/$REPO/releases/download/$tag"
   install_dir="${OUROBOROS_INSTALL_DIR:-$HOME/.local/bin}"
   while [ "$install_dir" != "/" ] && [ "${install_dir%/}" != "$install_dir" ]; do
@@ -55,7 +85,7 @@ main() {
   trap 'rm -rf "$tmp" ${staged:+"$staged"}' EXIT
   trap 'exit 130' INT HUP TERM
 
-  say "Downloading Ouroboros $tag (darwin-arm64)..."
+  say "Downloading Ouroboros $tag ($platform)..."
   progress="-sS"
   [ -t 2 ] && progress="--progress-bar"
   curl -fL $progress -o "$tmp/$asset" "$base/$asset" ||
@@ -67,7 +97,7 @@ main() {
   case "$http_code" in
     200)
       expected="$(awk 'NR==1 {print $1}' "$tmp/$asset.sha256")"
-      actual="$(shasum -a 256 "$tmp/$asset" | awk '{print $1}')"
+      actual="$(sha256 "$tmp/$asset" | awk '{print $1}')"
       [ -n "$expected" ] && [ "$expected" = "$actual" ] ||
         die "checksum mismatch for $asset (expected $expected, got $actual)"
       say "Checksum verified."
@@ -81,7 +111,9 @@ main() {
   staged="$install_dir/.ouroboros.$$"
   tar -xzOf "$tmp/$asset" ouroboros > "$staged" || die "could not extract $asset"
   chmod 755 "$staged"
-  xattr -d com.apple.quarantine "$staged" >/dev/null 2>&1 || true
+  if [ "$os" = "darwin" ]; then
+    xattr -d com.apple.quarantine "$staged" >/dev/null 2>&1 || true
+  fi
   mv -f "$staged" "$dest"
   staged=""
 
@@ -93,7 +125,9 @@ main() {
     *)
       case "${SHELL:-}" in
         */zsh) profile="~/.zshrc" ;;
-        */bash) profile="~/.bash_profile" ;;
+        */bash)
+          if [ "$os" = "linux" ]; then profile="~/.bashrc"; else profile="~/.bash_profile"; fi
+          ;;
         *) profile="your shell profile" ;;
       esac
       say ""
@@ -113,7 +147,7 @@ main() {
 }
 
 unsupported() {
-  err "Ouroboros binaries are only published for macOS on Apple Silicon (darwin-arm64)."
+  err "Ouroboros binaries are only published for macOS on Apple Silicon (darwin-arm64) and Linux on x86-64 (linux-x64)."
   err "To build from source, see $DOCS/guide/getting-started"
   exit 1
 }
