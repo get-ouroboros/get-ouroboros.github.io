@@ -10,5 +10,7 @@ The builder's composer also has a **Loop** toggle, the number of review rounds a
 
 **YOLO.** Sending `/yolo` turns permission prompts off for this chat only: its agents run tools, including shell commands and file changes, without asking. It asks you to confirm before turning on, and works from any pane's composer. The header shows a **YOLO · no permission prompts** badge while it's on; send `/yolo` again to turn the prompts back on. You can toggle it at any time, also mid-turn: turning it on allows the rest of that turn's requests, while prompts already shown stay for you to answer. Read-only agents (the simplifier and `/btw`) stay read-only. The setting is saved with the chat and kept when it is resumed (`--resume` or `/restart`); forks and new chats start from the launch's `--yolo` flag.
 
+**Rename.** Sending `/rename <name>` renames this chat, the title the sidebar shows, from any pane's composer; `/rename` alone shows the current name. A name you set is kept: generated titles, editing the first message and `/clear` leave it alone, and it is saved with the chat and kept when it is resumed (`--resume` or `/restart`) or forked.
+
 Switching a role to a model on a different backend replaces that backend, so its conversation is lost. Claude agents run in auto mode, where a classifier approves safe tool calls; the requests it escalates appear in the conversation with Allow and Deny buttons. Chat is refused while a loop runs; outside a loop you can chat with one agent while the other is working.
 
