@@ -2,7 +2,7 @@
 
 ## Building the UI
 
-Build the web UI with `bun run build` (`bun run start` builds first; `bun run dev:web` rebuilds on change). The UI is a Vite + TypeScript project in `packages/web/`; the server serves its build output from `packages/web/dist`. Styles are CSS Modules (`*.module.css`) next to the component that uses them; `packages/web/src/global.css` holds only the theme tokens, the reset and bare-element defaults.
+Build the web UI with `bun run build` (`bun run start` builds first; `bun run dev:web` rebuilds on change). The UI is a Vite + TypeScript project in `packages/web/`, built into `packages/web/dist` (the generic page the package publishes). The app's own page is `web/`, which adds the terminal plugin (`packages/terminal/src/web`) to it; the server serves its build output from `build/web`. Styles are CSS Modules (`*.module.css`) next to the component that uses them; `packages/web/src/global.css` holds only the theme tokens, the reset and bare-element defaults.
 
 ## Tests, types and lint
 
