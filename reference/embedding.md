@@ -22,10 +22,11 @@ Any GitHub account's token works as long as it has the `read:packages` scope. Lo
     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 ```
 
-Then `bun add @get-ouroboros/ouroboros-server @get-ouroboros/ouroboros-web` (plus `@get-ouroboros/ouroboros-acp` for `agy:` models) and start a server:
+Then `bun add @get-ouroboros/ouroboros-core @get-ouroboros/ouroboros-server @get-ouroboros/ouroboros-web` (plus `@get-ouroboros/ouroboros-acp` for `agy:` models) and start a server. The sessions and their agents come from the core; the server only carries them to the page:
 
 ```ts
-import { createBackend, newSessionId, parseModelSpec, Session, SessionManager, startServer } from "@get-ouroboros/ouroboros-server";
+import { createBackend, newSessionId, parseModelSpec, Session, SessionManager } from "@get-ouroboros/ouroboros-core";
+import { startServer } from "@get-ouroboros/ouroboros-server";
 import { webDir } from "@get-ouroboros/ouroboros-web";
 import { ACP_BACKENDS } from "@get-ouroboros/ouroboros-acp";
 
@@ -50,6 +51,8 @@ sessions.add(newSessionId());
 const server = startServer({ sessions, port: 4390, webDir });
 console.log(server.url);
 ```
+
+`startServer` is a thin Bun HTTP/WebSocket layer over `createApp` (also exported), which holds what a connection does: the messages a new client is sent, the handling of each message the page sends (with `authorizeMessage` and the hosted refusals), per-user settings and feedback, restarts, updates, phone notifications and the extension host. To carry the same protocol over another transport, call `createApp` with the options of `startServer` that aren't about HTTP (plus `authenticated`, `token`, `port` and `registerExtension`, which `startServer` fills in; see `AppOptions`), and drive it with your own clients: an `AppClient` is `{ principal?, sessionId, send(text), isOpen(), close(code?, reason?) }`, passed to `app.connect(client)` (false: refused, close it), `app.message(client, raw)` and `app.disconnect(client)`. Sessions, stores and backends come from `@get-ouroboros/ouroboros-core`, and the message types from `@get-ouroboros/ouroboros-protocol`.
 
 To serve several users from one server, pass `authenticate: (req) => userId | undefined` (it may be async). It replaces the `token` check on `/ws`, `/read-image` and `/event-image` (the Host and Origin checks stay); `undefined` or a throw answers 401. The user id it returns, the principal, is kept per connection and passed to `onConnect` and `onMessage` (`ctx.principal`). Sessions then belong to a user: `sessions.create(path, principal)` (or `add`'s fifth argument) sets the owner, a fork keeps its source's owner, the builder gets the owner as its fifth argument (to give each user their own stores or default folder), and `list`, `all`, `get`, `close` and `folders` take the principal and see only that user's sessions (`get` falls back to the user's own first session, never another's). A user sees, opens, closes and fetches images from only their own sessions; peer notes and `wait_for_sessions` never cross users; and each user gets their own terminal per directory. When a user with no session connects, the server calls `onFirstSession(principal)` so you can open one for them, and creates a default one if they still have none. The sessions list goes to each user's own clients, as do settings and feedback when you pass `settingsFor: (principal) => SettingsStore` and `feedbackFor: (principal) => FeedbackStore`, so one user's choices (Loop on/off, ntfy) don't change everyone's; phone notifications use the session owner's settings. `server.publish(msg, principal)` sends to one user's clients, and `server.publish(msg)` still reaches everyone. Without `authenticate`, every client sees everything, as before. With `authenticate`, the served page carries `<meta name="ouroboros-auth" content="server">` and connects without a `?token=`, so a gateway in front of it needs no placeholder token in the URL. `sessions.closeOwner(principal)` closes every session of a user without opening a replacement (`close` opens an empty one when it closes an owner's last session); their next connection gets one through `onFirstSession`. It also closes that user's open connections, so to disable a user, first make `authenticate` refuse them, then call `closeOwner`: their pages are disconnected, and connections that start after the refusal are refused (one already past `authenticate` when `closeOwner` runs may still open, so re-check yourself if that matters). A user `authenticate` still accepts just reconnects and gets a fresh session.
 
