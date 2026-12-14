@@ -209,4 +209,12 @@ Copy `@get-ouroboros/ouroboros-web/index.html` as a starting point: the page loo
   }));
   ```
 - An element inside a pane marked with a `data-drop-target` attribute is its own drop area: the pane's file drop zone neither highlights nor attaches files dragged over or dropped on it, so the element's own handlers (which should call `preventDefault`, and may stop propagation) decide.
+- `addCommand({ name, aliases?, hint, arg?, complete?, twoWords?, status?, available?, run })` adds a composer slash command of your own: it is listed in the composer's command menu after the app's commands (and before the agent's skills), highlighted when typed, and `run(ctx)` decides what it does when sent. `ctx` has `role`, `text`, `command` (the word typed), `args` (the rest), `attachmentCount`, `takeAttachments()`, `send(text)` (an ordinary message through the usual routing, with any taken attachments; it returns false and puts the typed text back when nothing can be sent, such as offline) and `restore(text?)`. Returning or resolving `false` sends the text as an ordinary message instead; a throw puts the text back and flashes the error. A command sharing a name or alias with a built-in (such as `/review`) replaces it, and one whose `available(role)` is false is not a command for that role, so the text goes as a plain message; that is how you hide a built-in. Agent skills of the same name are not offered. `complete(role, typed, raw, refresh)` offers argument choices. It returns a function that removes the command. For server-side behaviour, `sendCustom` from `run` and handle the message in a server extension's `onMessage`:
+
+  ```ts
+  addCommand({ name: "/deploy", hint: "Deploy this branch; /deploy <env>", arg: true,
+    complete: (_r, typed) => ["staging", "prod"].filter((e) => e.startsWith(typed)).map((e) => ({ name: e, hint: `Deploy to ${e}` })),
+    run: ({ args }) => { sendCustom({ type: "fork.deploy", env: args || "staging" }); } });
+  addCommand({ name: "/review", hint: "Ask for a security review", run: ({ args, send }) => { send(`Review the diff for security issues. ${args}`); } });
+  ```
 
