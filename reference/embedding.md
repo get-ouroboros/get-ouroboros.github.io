@@ -80,6 +80,23 @@ To offer the composer's `/restart`, pass `onRestart: async () => { /* get ready,
 
 `createBackend` builds Claude backends itself; other kinds come from the registry passed as its third argument (`ACP_BACKENDS` registers `agy`). A Claude-only app can leave out `@get-ouroboros/ouroboros-acp` and pass `kinds: ["claude"]` to `Session`. The agy backend runs `agy acp`, so the `agy` CLI (1.5.5 or newer) must be installed where the app runs; nothing needs embedding in a single-file executable.
 
+To give agy agents your app's own system prompt and tools, build the backend yourself with `new AcpBackend({ ...opts, instructions, mcpServers })` (`AcpBackendOptions`, exported with `AcpBackend` and ACP's `McpServer` type from `@get-ouroboros/ouroboros-acp`) instead of going through `ACP_BACKENDS`:
+
+```ts
+import { AcpBackend, ACP_BACKENDS } from "@get-ouroboros/ouroboros-acp";
+
+create: (kind, { side, ...opts }) => {
+	const o = { ...opts, cwd, readOnly: side || opts.role !== "builder" };
+	return kind === "agy"
+		? new AcpBackend({ ...o, instructions: () => TUTOR_PROMPT, mcpServers: [{ type: "http", name: "learn", url: `${myServerUrl}/mcp`, headers: [] }] })
+		: createBackend(kind, o, ACP_BACKENDS);
+},
+```
+
+- `instructions` (a string, or a function read when a conversation starts) is added to agy's own system prompt: it goes in `session/new` as `_meta.antigravity.systemPrompt.append`, which agy advertises in `initialize`. agy keeps it with the conversation, so it isn't sent again on `session/resume` or `session/load` (agy would then hold it twice); a changed prompt applies from the next new conversation (after `reset()`, a failed resume, or a fallback to another agent). An agent without that capability (OpenCode, or `$OUROBOROS_ACP_CMD`) gets it instead as a first text block of the new conversation's first prompt, sent again if that prompt fails.
+- `mcpServers` (an array, or a function read each time) goes to `session/new`, `session/resume` and `session/load` instead of `[]`. Servers whose transport the agent doesn't advertise in `mcpCapabilities` are left out with a notice: agy 1.5.31 takes stdio and `http`, not `sse`. A read-only agy runs in a sandbox whose network allowlist also admits the `http` servers' hosts; on macOS a server on `127.0.0.1` is reachable, on Linux the sandbox has its own loopback, so give such a server an address that isn't loopback. agy first posts a `server/discover` request, so the server must answer unknown methods with a JSON-RPC error (an MCP SDK server does), or agy gives up on it.
+- agy calls every MCP tool through its `call_mcp_tool` tool. The backend reports such a call under Claude's name, `mcp__<server>__<tool>`, with the tool's own arguments as its `input` and the first string argument as its summary, so a `setToolRenderer("mcp__learn__show_exam", …)` renderer works on both backends. `askPermission` is asked with that name and the arguments as JSON in `detail`; to run your own tools without a prompt, answer `true` for their names. A read-only agy, which refuses other calls, sends calls to the servers in `mcpServers` through `askPermission` (or allows them with YOLO), since they are the app's own tools. Calls to other MCP servers (ones configured in agy itself) stay refused. Before a call, agy may read the tool's schema from `~/.gemini/antigravity-cli/mcp/<server>/<tool>.json`, which shows as an ordinary file read.
+
 The terminal panel ([Terminal](../guide/terminal.md)) is opt-in and lives in its own package, `@get-ouroboros/ouroboros-terminal`; a server without it has no shells and the page shows no Terminal button and no Run/Paste buttons on code blocks. To offer it, `bun add @get-ouroboros/ouroboros-terminal` and add it on both sides. On the server, pass its extension to `startServer`:
 
 ```ts
