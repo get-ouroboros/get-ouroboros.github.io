@@ -5,3 +5,5 @@
 3. If there are findings, the builder receives them verbatim, fixes the bugs it confirms are real, implements the simplifications it agrees with, skips any simplification that would change behaviour, re-runs the project's checks, and lists what it applied and skipped.
 4. Steps 2 and 3 repeat up to the round limit. The loop stops early when the simplifier has no findings or a turn is interrupted.
 
+To run the whole loop several times with the same prompt, delivering after each pass, send `/loop-review <prompt>` (or `/lr`); see [the composer](./composer.md).
+
